@@ -2158,31 +2158,31 @@ async function createSweet(req, res) {
     const bulkPriceValue = Number(bulk_price) || 0;
 
     // Validate Basic Unit
-    if (!BASIC_UNITS.includes(basicUnit)) {
-      return libFunc.sendResponse(res, {
-        status: 1,
-        msg: "Invalid basic unit. Allowed units: KG, GM, PCS",
-      });
-    }
+    // if (!BASIC_UNITS.includes(basicUnit)) {
+    //   return libFunc.sendResponse(res, {
+    //     status: 1,
+    //     msg: "Invalid basic unit. Allowed units: KG, GM, PCS",
+    //   });
+    // }
 
     // Bulk Unit is optional
-    if (bulkUnit) {
-      // Validate Bulk Unit
-      if (!BULK_UNITS.includes(bulkUnit)) {
-        return libFunc.sendResponse(res, {
-          status: 1,
-          msg: "Invalid bulk unit. Allowed units: BOX, CARTON, TRAY, CONTAINER",
-        });
-      }
+    // if (bulkUnit) {
+    //   // Validate Bulk Unit
+    //   if (!BULK_UNITS.includes(bulkUnit)) {
+    //     return libFunc.sendResponse(res, {
+    //       status: 1,
+    //       msg: "Invalid bulk unit. Allowed units: BOX, CARTON, TRAY, CONTAINER",
+    //     });
+    //   }
 
-      // Bulk conversion required when bulk unit is selected
-      if (bulkConversionValue <= 0) {
-        return libFunc.sendResponse(res, {
-          status: 1,
-          msg: "Bulk conversion must be greater than 0",
-        });
-      }
-    }
+    //   // Bulk conversion required when bulk unit is selected
+    //   if (bulkConversionValue <= 0) {
+    //     return libFunc.sendResponse(res, {
+    //       status: 1,
+    //       msg: "Bulk conversion must be greater than 0",
+    //     });
+    //   }
+    // }
 
     // =====================================
     // Check Department exists

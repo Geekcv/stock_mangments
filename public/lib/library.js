@@ -116,6 +116,10 @@ let common_fn = {
 
   reorder_remaining: reorderRemaining,
   cancel_remaining: cancelRemaining,
+
+  cr_unit:createUnit,
+  fe_unit:getUnits,
+  del_unit:deleteUnit
 };
 
 const schema = "sms";
@@ -27055,5 +27059,193 @@ async function updateOrderResolution(orderId) {
     console.error("updateOrderResolution error:", error);
 
     throw error;
+  }
+}
+
+
+
+async function createUnit(req, res) {
+  try {
+    const tablename = schema + ".units";
+
+    const {
+      unit_name = "",
+      unit_type = "",
+    } = req.data || {};
+
+    const user = req.data;
+
+    if (!["ADMIN", "SHOP_ADMIN"].includes(user.user_role)) {
+      return libFunc.sendResponse(res, {
+        status: 1,
+        msg: "Access denied",
+      });
+    }
+
+    if (!unit_name.trim() || !unit_type) {
+      return libFunc.sendResponse(res, {
+        status: 1,
+        msg: "Unit name and unit type required",
+      });
+    }
+
+    const unitName = unit_name.trim().toUpperCase();
+    const unitType = unit_type.trim().toUpperCase();
+
+    if (!["BASIC", "BULK"].includes(unitType)) {
+      return libFunc.sendResponse(res, {
+        status: 1,
+        msg: "Invalid unit type",
+      });
+    }
+
+    const existing = await db_query.customQuery(`
+      SELECT row_id
+      FROM ${tablename}
+      WHERE LOWER(unit_name) = LOWER('${unitName}')
+      AND unit_type = '${unitType}'
+      AND is_active = TRUE
+    `);
+
+    if (existing.data?.length) {
+      return libFunc.sendResponse(res, {
+        status: 1,
+        msg: "Unit already exists",
+      });
+    }
+
+    const columns = {
+      row_id: libFunc.randomid(),
+      unit_name: unitName,
+      unit_type: unitType,
+      is_active: true,
+    };
+
+    const resp = await db_query.addData(
+      tablename,
+      columns,
+      null,
+      "Unit"
+    );
+
+    return libFunc.sendResponse(res, resp);
+
+  } catch (error) {
+    console.log("createUnit error:", error);
+
+    return libFunc.sendResponse(res, {
+      status: 1,
+      msg: "Something went wrong",
+      error: error.message,
+    });
+  }
+}
+
+
+
+async function getUnits(req, res) {
+  try {
+    const tablename = schema + ".units";
+
+    const { unit_type = "" } = req.data || {};
+
+    let typeCondition = "";
+
+    if (unit_type) {
+      const unitType = unit_type.trim().toUpperCase();
+
+      if (!["BASIC", "BULK"].includes(unitType)) {
+        return libFunc.sendResponse(res, {
+          status: 1,
+          msg: "Invalid unit type",
+        });
+      }
+
+      typeCondition = `AND unit_type = '${unitType}'`;
+    }
+
+    const resp = await db_query.customQuery(`
+      SELECT row_id, unit_name, unit_type
+      FROM ${tablename}
+      WHERE is_active = TRUE
+      ${typeCondition}
+      ORDER BY unit_name ASC
+    `);
+
+    return libFunc.sendResponse(res, {
+      status: 0,
+      msg: "Units fetched successfully",
+      data: resp.data || [],
+    });
+
+  } catch (error) {
+    console.log("getUnits error:", error);
+
+    return libFunc.sendResponse(res, {
+      status: 1,
+      msg: "Something went wrong",
+      error: error.message,
+    });
+  }
+}
+
+
+
+async function deleteUnit(req, res) {
+  try {
+    const tablename = schema + ".units";
+
+    const { row_id } = req.data || {};
+
+    const user = req.data || {};
+
+    if (!["ADMIN", "SHOP_ADMIN"].includes(user.user_role)) {
+      return libFunc.sendResponse(res, {
+        status: 1,
+        msg: "Access denied",
+      });
+    }
+
+    if (!row_id || typeof row_id !== "string") {
+      return libFunc.sendResponse(res, {
+        status: 1,
+        msg: "Valid unit ID required",
+      });
+    }
+
+    const check = await db_query.customQuery(`
+      SELECT row_id
+      FROM ${tablename}
+      WHERE row_id = '${row_id}'
+      AND is_active = TRUE
+    `);
+
+    if (!check.data?.length) {
+      return libFunc.sendResponse(res, {
+        status: 1,
+        msg: "Unit not found",
+      });
+    }
+
+    await db_query.customQuery(`
+      UPDATE ${tablename}
+      SET is_active = FALSE,
+          up_on = now()
+      WHERE row_id = '${row_id}'
+    `);
+
+    return libFunc.sendResponse(res, {
+      status: 0,
+      msg: "Unit deleted successfully",
+    });
+
+  } catch (error) {
+    console.log("deleteUnit error:", error.stack || error);
+
+    return libFunc.sendResponse(res, {
+      status: 1,
+      msg: "Something went wrong",
+      error: error.message,
+    });
   }
 }
